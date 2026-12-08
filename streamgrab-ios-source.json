@@ -1,0 +1,42 @@
+{
+  "name": "StreamGrab",
+  "identifier": "com.streamgrab.source",
+  "subtitle": "Téléchargeur de flux vidéo.",
+  "description": "Source de StreamGrab pour AltStore, SideStore et les apps compatibles. Ajoutez-la pour installer l'application et recevoir ses mises à jour.",
+  "iconURL": "https://raw.githubusercontent.com/pauleliot/PEDL/main/ios/StreamGrab/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
+  "website": "https://github.com/pauleliot/PEDL",
+  "tintColor": "#E50914",
+  "apps": [
+    {
+      "name": "StreamGrab",
+      "bundleIdentifier": "com.streamgrab.app",
+      "developerName": "pauleliot",
+      "subtitle": "Téléchargeur de flux vidéo.",
+      "localizedDescription": "Navigateur avec bloqueur de publicités qui détecte les flux vidéo (HLS, DASH, MP4) d'une page et les télécharge dans la qualité et les pistes audio choisies, pour les regarder hors ligne. Les contenus protégés par DRM ne sont pas pris en charge. L'IPA distribuée ici n'est pas signée : votre app d'installation la signe au moment de l'installation.",
+      "iconURL": "https://raw.githubusercontent.com/pauleliot/PEDL/main/ios/StreamGrab/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
+      "tintColor": "#E50914",
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      },
+      "versions": [
+        {
+          "version": "0.1.8",
+          "buildVersion": "8",
+          "date": "2026-12-08",
+          "localizedDescription": "Version 0.1.8 (build 8). Notes : https://github.com/pauleliot/PEDL/releases/tag/v0.1.8",
+          "downloadURL": "https://raw.githubusercontent.com/pauleliot/PEDL/dist/StreamGrab.ipa",
+          "size": 2231220,
+          "minOSVersion": "17.0"
+        }
+      ],
+      "version": "0.1.8",
+      "versionDate": "2026-12-08",
+      "versionDescription": "Version 0.1.8 (build 8). Notes : https://github.com/pauleliot/PEDL/releases/tag/v0.1.8",
+      "downloadURL": "https://raw.githubusercontent.com/pauleliot/PEDL/dist/StreamGrab.ipa",
+      "size": 2231220,
+      "beta": false
+    }
+  ],
+  "news": []
+}
