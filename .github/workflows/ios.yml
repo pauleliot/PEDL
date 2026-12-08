@@ -1,0 +1,86 @@
+name: iOS (.ipa)
+
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", "shared/**", "tools/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", "shared/**", "tools/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    name: Build IPA non signé
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Synchroniser le détecteur partagé
+        run: node tools/sync-shared.mjs --no-vendor
+
+      - name: Générer les listes adblock (EasyList, EasyPrivacy, Liste FR)
+        run: node tools/build-blocklist.mjs || echo "::warning::Listes adblock indisponibles, seule la liste de démarrage sera embarquée"
+
+      - name: Installer XcodeGen
+        run: brew install xcodegen
+
+      - name: Générer le projet Xcode
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Archiver (sans signature)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project StreamGrab.xcodeproj \
+            -scheme StreamGrab \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/StreamGrab.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee "$RUNNER_TEMP/build.log" | xcbeautify || (tail -n 200 "$RUNNER_TEMP/build.log"; exit 1)
+
+      - name: Empaqueter l'IPA
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/StreamGrab.xcarchive/Products/Applications/StreamGrab.app" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/StreamGrab-unsigned.ipa" Payload
+          ls -lh "$GITHUB_WORKSPACE/StreamGrab-unsigned.ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StreamGrab-unsigned-ipa
+          path: StreamGrab-unsigned.ipa
+          retention-days: 30
+
+  unit-tests:
+    name: Tests des parseurs (simulateur)
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/sync-shared.mjs --no-vendor
+      - run: brew install xcodegen
+      - working-directory: ios
+        run: xcodegen generate
+      - name: xcodebuild test
+        working-directory: ios
+        run: |
+          set -o pipefail
+          SIM=$(xcrun simctl list devices available | grep -Eo 'iPhone [0-9]+( Pro)?' | head -n 1)
+          echo "Simulateur : $SIM"
+          xcodebuild test \
+            -project StreamGrab.xcodeproj \
+            -scheme StreamGrab \
+            -destination "platform=iOS Simulator,name=$SIM" \
+            CODE_SIGNING_ALLOWED=NO | xcbeautify

@@ -1,0 +1,37 @@
+name: Extension Firefox
+
+on:
+  push:
+    branches: [main]
+    paths: ["firefox-extension/**", "shared/**", "tools/**", "package.json", ".github/workflows/firefox.yml"]
+  pull_request:
+    paths: ["firefox-extension/**", "shared/**", "tools/**", "package.json", ".github/workflows/firefox.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - name: Tests (classification + parseurs HLS/DASH)
+        run: npm test
+      - name: Synchroniser + vendoriser ffmpeg.wasm
+        run: npm run sync
+      - name: Lint
+        run: npx web-ext lint --source-dir firefox-extension --warnings-as-errors=false
+      - name: Build
+        run: npx web-ext build --source-dir firefox-extension --artifacts-dir dist --overwrite-dest
+      - name: Signer (non listé sur AMO) si les secrets sont définis
+        if: ${{ env.AMO_JWT_ISSUER != '' }}
+        run: npx web-ext sign --source-dir firefox-extension --artifacts-dir dist --channel unlisted --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: streamgrab-firefox
+          path: dist/*

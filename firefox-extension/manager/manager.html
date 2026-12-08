@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>StreamGrab — Téléchargements</title>
+  <link rel="icon" href="../icons/icon.svg">
+  <link rel="stylesheet" href="../ui/common.css">
+  <link rel="stylesheet" href="manager.css">
+</head>
+<body>
+  <header class="bar">
+    <img src="../icons/icon.svg" alt="" width="26" height="26">
+    <h1>Téléchargements</h1>
+    <span id="engine" class="engine">ffmpeg : non chargé</span>
+    <button id="clear" class="ghost">Vider l'historique</button>
+  </header>
+  <main>
+    <section>
+      <h2>En cours</h2>
+      <div id="active" class="grid"><p class="empty">Aucun téléchargement en cours.</p></div>
+    </section>
+    <section>
+      <h2>Terminés</h2>
+      <div id="history" class="grid"><p class="empty">Rien pour l'instant.</p></div>
+    </section>
+    <p class="note">Gardez cet onglet ouvert pendant les téléchargements HLS/DASH : les segments sont assemblés ici (ffmpeg.wasm), puis le fichier final est enregistré dans votre dossier Téléchargements.</p>
+  </main>
+  <template id="tile">
+    <article class="tile">
+      <div class="thumb"><img alt=""><span class="badge"></span></div>
+      <div class="body">
+        <h3 class="title"></h3>
+        <p class="sub"></p>
+        <div class="progress"><div class="fill"></div></div>
+        <p class="status"></p>
+        <div class="actions"></div>
+      </div>
+    </article>
+  </template>
+  <script src="../lib/hls-parser.js"></script>
+  <script src="../lib/dash-parser.js"></script>
+  <script type="module" src="manager.js"></script>
+</body>
+</html>

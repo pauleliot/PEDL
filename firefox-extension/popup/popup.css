@@ -1,0 +1,16 @@
+body { width: 420px; max-height: 580px; }
+main { padding: 8px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: 520px; }
+.card { background: var(--panel); border-radius: var(--radius); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.card.disabled { opacity: .6; }
+.head { display: flex; gap: 8px; align-items: flex-start; }
+.meta { min-width: 0; flex: 1; }
+.title { font-size: 13px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub { margin: 2px 0 0; color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.warn { margin: 0; color: var(--warn); font-size: 12px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); }
+.row select { flex: 1; max-width: 270px; }
+fieldset { border: 1px solid #333; border-radius: 6px; margin: 0; padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+legend { color: var(--muted); padding: 0 4px; }
+fieldset label { display: flex; gap: 4px; align-items: center; }
+.actions { display: flex; gap: 6px; align-items: center; }
+.actions .done { color: var(--ok); font-size: 12px; }

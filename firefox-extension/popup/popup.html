@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>StreamGrab</title>
+  <link rel="stylesheet" href="../ui/common.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="bar">
+    <img src="../icons/icon.svg" alt="" width="22" height="22">
+    <h1>StreamGrab</h1>
+    <button id="refresh" class="ghost" title="Réanalyser">↻</button>
+    <button id="manager" class="ghost" title="Gestionnaire de téléchargements">⬇ Gestionnaire</button>
+  </header>
+  <main id="list">
+    <p class="empty" id="loading">Analyse des flux…</p>
+  </main>
+  <template id="card">
+    <article class="card">
+      <div class="head">
+        <span class="badge"></span>
+        <div class="meta">
+          <h2 class="title"></h2>
+          <p class="sub"></p>
+        </div>
+      </div>
+      <p class="warn" hidden></p>
+      <div class="opts">
+        <label class="row">Qualité <select class="quality"></select></label>
+        <fieldset class="audios" hidden><legend>Pistes audio</legend></fieldset>
+      </div>
+      <div class="actions">
+        <button class="dl primary">Télécharger</button>
+        <button class="copy ghost" title="Copier l'URL du flux">Copier l'URL</button>
+      </div>
+    </article>
+  </template>
+  <script src="popup.js"></script>
+</body>
+</html>

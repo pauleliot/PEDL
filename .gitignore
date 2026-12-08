@@ -1,0 +1,19 @@
+node_modules/
+deno.lock
+dist/
+build/
+*.ipa
+.DS_Store
+
+# Fichiers générés par tools/sync-shared.mjs
+firefox-extension/content/detector.js
+firefox-extension/lib/classify.js
+firefox-extension/lib/vendor/
+ios/StreamGrab/Resources/detector.js
+
+# Listes adblock générées en CI (la liste "starter" reste versionnée)
+ios/StreamGrab/Resources/Blocklists/blocklist-[0-9]*.json
+
+# Projet Xcode généré par XcodeGen
+ios/StreamGrab.xcodeproj/
+ios/DerivedData/

@@ -1,0 +1,19 @@
+[
+  {"trigger":{"url-filter":"^[^:]+://+([^:/]+\\.)?doubleclick\\.net[/:]"},"action":{"type":"block"}},
+  {"trigger":{"url-filter":"^[^:]+://+([^:/]+\\.)?googlesyndication\\.com[/:]"},"action":{"type":"block"}},
+  {"trigger":{"url-filter":"^[^:]+://+([^:/]+\\.)?googleadservices\\.com[/:]"},"action":{"type":"block"}},
+  {"trigger":{"url-filter":"^[^:]+://+([^:/]+\\.)?adservice\\.google\\.[a-z]+[/:]"},"action":{"type":"block"}},
+  {"trigger":{"url-filter":"^[^:]+://+([^:/]+\\.)?amazon-adsystem\\.com[/:]"},"action":{"type":"block"}},
+  {"trigger":{"url-filter":"^[^:]+://+([^:/]+\\.)?adnxs\\.com[/:]"},"action":{"type":"block"}},
+  {"trigger":{"url-filter":"^[^:]+://+([^:/]+\\.)?taboola\\.com[/:]"},"action":{"type":"block"}},
+  {"trigger":{"url-filter":"^[^:]+://+([^:/]+\\.)?outbrain\\.com[/:]"},"action":{"type":"block"}},
+  {"trigger":{"url-filter":"^[^:]+://+([^:/]+\\.)?criteo\\.[a-z]+[/:]"},"action":{"type":"block"}},
+  {"trigger":{"url-filter":"^[^:]+://+([^:/]+\\.)?popads\\.net[/:]"},"action":{"type":"block"}},
+  {"trigger":{"url-filter":"^[^:]+://+([^:/]+\\.)?propellerads\\.com[/:]"},"action":{"type":"block"}},
+  {"trigger":{"url-filter":"^[^:]+://+([^:/]+\\.)?exoclick\\.com[/:]"},"action":{"type":"block"}},
+  {"trigger":{"url-filter":"^[^:]+://+([^:/]+\\.)?imasdk\\.googleapis\\.com[/:]"},"action":{"type":"block"}},
+  {"trigger":{"url-filter":"^[^:]+://+([^:/]+\\.)?scorecardresearch\\.com[/:]"},"action":{"type":"block"}},
+  {"trigger":{"url-filter":"^[^:]+://+([^:/]+\\.)?google-analytics\\.com[/:]"},"action":{"type":"block"}},
+  {"trigger":{"url-filter":".*","resource-type":["popup"],"load-type":["third-party"]},"action":{"type":"block"}},
+  {"trigger":{"url-filter":".*"},"action":{"type":"css-display-none","selector":".adsbygoogle, ins.adsbygoogle, [id^=\"google_ads_iframe\"], [id^=\"div-gpt-ad\"], .ad-banner, .advertisement, .ad-container"}}
+]

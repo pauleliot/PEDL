@@ -1,0 +1,22 @@
+{
+  "name": "streamgrab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "StreamGrab : détection et téléchargement de flux vidéo (extension Firefox + app iOS)",
+  "type": "module",
+  "scripts": {
+    "sync": "node tools/sync-shared.mjs",
+    "blocklist": "node tools/build-blocklist.mjs",
+    "test": "vitest run",
+    "ext:lint": "npm run sync && web-ext lint --source-dir firefox-extension",
+    "ext:run": "npm run sync && web-ext run --source-dir firefox-extension --start-url https://developer.apple.com/streaming/examples/",
+    "ext:build": "npm run sync && web-ext build --source-dir firefox-extension --artifacts-dir dist --overwrite-dest"
+  },
+  "devDependencies": {
+    "@ffmpeg/core": "^0.12.6",
+    "@ffmpeg/ffmpeg": "^0.12.10",
+    "jsdom": "^25.0.1",
+    "vitest": "^2.1.8",
+    "web-ext": "^8.3.0"
+  }
+}
