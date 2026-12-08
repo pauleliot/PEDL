@@ -1,4 +1,4 @@
-name: Extension Firefox
+﻿name: Extension Firefox
 
 on:
   push:
@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - run: npm install
       - name: Tests (classification + parseurs HLS/DASH)
         run: npm test
@@ -28,7 +28,7 @@ jobs:
         run: npx web-ext lint --source-dir firefox-extension --warnings-as-errors=false
       - name: Build
         run: npx web-ext build --source-dir firefox-extension --artifacts-dir dist --overwrite-dest
-      - name: Signer (non listé sur AMO) si les secrets sont définis
+      - name: Signer (non listÃ© sur AMO) si les secrets sont dÃ©finis
         if: ${{ env.AMO_JWT_ISSUER != '' }}
         run: npx web-ext sign --source-dir firefox-extension --artifacts-dir dist --channel unlisted --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"
       - uses: actions/upload-artifact@v4

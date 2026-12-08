@@ -1,4 +1,4 @@
-name: iOS (.ipa)
+﻿name: iOS (.ipa)
 
 on:
   push:
@@ -10,7 +10,7 @@ on:
 
 jobs:
   build-ipa:
-    name: Build IPA non signé
+    name: Build IPA non signÃ©
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -18,39 +18,40 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
-      - name: Synchroniser le détecteur partagé
+      - name: Synchroniser le dÃ©tecteur partagÃ©
         run: node tools/sync-shared.mjs --no-vendor
 
-      - name: Générer les listes adblock (EasyList, EasyPrivacy, Liste FR)
-        run: node tools/build-blocklist.mjs || echo "::warning::Listes adblock indisponibles, seule la liste de démarrage sera embarquée"
+      - name: GÃ©nÃ©rer les listes adblock (EasyList, EasyPrivacy, Liste FR)
+        run: node tools/build-blocklist.mjs || echo "::warning::Listes adblock indisponibles, seule la liste de dÃ©marrage sera embarquÃ©e"
 
       - name: Installer XcodeGen
         run: brew install xcodegen
 
-      - name: Générer le projet Xcode
+      - name: GÃ©nÃ©rer le projet Xcode
         working-directory: ios
         run: xcodegen generate
 
-      - name: Archiver (sans signature)
+      - name: Compiler (Release, iphoneos, sans signature)
         working-directory: ios
         run: |
           set -o pipefail
-          xcodebuild archive \
+          xcodebuild build \
             -project StreamGrab.xcodeproj \
-            -scheme StreamGrab \
+            -target StreamGrab \
             -configuration Release \
             -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/StreamGrab.xcarchive" \
+            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/build" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            | tee "$RUNNER_TEMP/build.log" | xcbeautify || (tail -n 200 "$RUNNER_TEMP/build.log"; exit 1)
+            | tee "$RUNNER_TEMP/build.log" | xcbeautify || (grep -E "error:" "$RUNNER_TEMP/build.log" | head -n 50; tail -n 60 "$RUNNER_TEMP/build.log"; exit 1)
 
       - name: Empaqueter l'IPA
         run: |
+          APP="$RUNNER_TEMP/build/StreamGrab.app"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
-          cp -R "$RUNNER_TEMP/StreamGrab.xcarchive/Products/Applications/StreamGrab.app" "$RUNNER_TEMP/ipa/Payload/"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
           cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/StreamGrab-unsigned.ipa" Payload
           ls -lh "$GITHUB_WORKSPACE/StreamGrab-unsigned.ipa"
 
@@ -68,7 +69,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - run: node tools/sync-shared.mjs --no-vendor
       - run: brew install xcodegen
       - working-directory: ios
