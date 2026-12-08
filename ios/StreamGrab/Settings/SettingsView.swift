@@ -87,14 +87,76 @@ struct SettingsView: View {
                     }
                 }
 
+                UpdatesSection()
+
                 Section("À propos") {
-                    LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+                    LabeledContent("Version", value: UpdateChecker.shared.currentVersion)
+                    Link(destination: UpdateChecker.repositoryURL) {
+                        Label("Code source sur GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
+                    }
                     Text("StreamGrab ne contourne aucune protection DRM. Téléchargez uniquement des contenus que vous avez le droit de conserver.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("Réglages")
+        }
+    }
+}
+
+/// Mises à jour : vérification de la dernière release GitHub + liens d'installation.
+private struct UpdatesSection: View {
+    private var checker: UpdateChecker { UpdateChecker.shared }
+    @State private var copied: String?
+
+    var body: some View {
+        Section {
+            switch checker.state {
+            case .available(let version, let page, let ipa):
+                Label("Version \(version) disponible", systemImage: "arrow.down.app.fill")
+                    .foregroundStyle(Theme.accent)
+                    .fontWeight(.semibold)
+                Link(destination: page) { Label("Voir la release sur GitHub", systemImage: "safari") }
+                if let ipa {
+                    copyButton("Copier le lien de l'IPA", ipa.absoluteString)
+                }
+            case .upToDate:
+                Label("StreamGrab est à jour", systemImage: "checkmark.seal.fill")
+                    .foregroundStyle(.green)
+            case .failed(let message):
+                Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+            case .checking, .idle:
+                EmptyView()
+            }
+            Button {
+                Task { await checker.check() }
+            } label: {
+                HStack {
+                    Text("Rechercher une mise à jour")
+                    Spacer()
+                    if checker.state == .checking { ProgressView() }
+                }
+            }
+            .disabled(checker.state == .checking)
+            copyButton("Copier l'URL de la source (AltStore / ESign…)", UpdateChecker.sourceURL.absoluteString)
+            copyButton("Copier le lien de la dernière IPA", UpdateChecker.latestIPAURL.absoluteString)
+        } header: {
+            Text("Mises à jour")
+        } footer: {
+            Text("Chaque nouvelle version est publiée sur GitHub. Ajoutez l'URL de la source dans votre app d'installation (si elle gère les sources/dépôts) pour recevoir les mises à jour, ou réinstallez l'IPA depuis le lien. Vos téléchargements sont conservés lors d'une mise à jour si l'app est signée avec le même identifiant.")
+        }
+    }
+
+    private func copyButton(_ title: String, _ value: String) -> some View {
+        Button {
+            UIPasteboard.general.string = value
+            copied = value
+        } label: {
+            HStack {
+                Text(title)
+                Spacer()
+                if copied == value { Image(systemName: "checkmark").foregroundStyle(.green) }
+            }
         }
     }
 }

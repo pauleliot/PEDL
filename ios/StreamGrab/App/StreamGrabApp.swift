@@ -18,6 +18,9 @@ struct StreamGrabApp: App {
 
     init() {
         Prefs.registerDefaults()
+        // Crée Documents/StreamGrab dès le lancement : le dossier de l'app apparaît ainsi
+        // tout de suite dans l'app Fichiers (Sur mon iPhone > StreamGrab).
+        _ = FilePaths.downloads
         // Lecture audio en arrière-plan / Picture in Picture.
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
     }
@@ -31,6 +34,7 @@ struct StreamGrabApp: App {
                 .tint(Theme.accent)
                 .task {
                     downloads.restore()
+                    Task { await UpdateChecker.shared.check(quiet: true) }
                     await ContentBlockerManager.shared.prepare()
                     browser.applyContentRules()
                 }
@@ -56,6 +60,7 @@ struct RootView: View {
                 .tag(Tab.downloads)
             SettingsView()
                 .tabItem { Label("Réglages", systemImage: "gearshape") }
+                .badge(UpdateChecker.shared.isUpdateAvailable ? Text("1") : nil)
                 .tag(Tab.settings)
         }
         .onReceive(NotificationCenter.default.publisher(for: .streamGrabShowDownloads)) { _ in
