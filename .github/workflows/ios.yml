@@ -50,6 +50,8 @@ jobs:
         run: |
           APP="$RUNNER_TEMP/build/StreamGrab.app"
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconFiles" "$APP/Info.plist"
+          ls "$APP"/AppIcon*.png
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
           cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/StreamGrab-unsigned.ipa" Payload
