@@ -9,10 +9,10 @@ build/
 firefox-extension/content/detector.js
 firefox-extension/lib/classify.js
 firefox-extension/lib/vendor/
-ios/StreamGrab/Resources/detector.js
+ios/StreamGrab/SGResources/detector.js
 
 # Listes adblock générées en CI (la liste "starter" reste versionnée)
-ios/StreamGrab/Resources/Blocklists/blocklist-[0-9]*.json
+ios/StreamGrab/SGResources/Blocklists/blocklist-[0-9]*.json
 
 # Projet Xcode généré par XcodeGen
 ios/StreamGrab.xcodeproj/

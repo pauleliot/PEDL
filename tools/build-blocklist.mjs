@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Convertit des listes de filtres type Adblock Plus (EasyList, EasyPrivacy, liste FR)
 // en listes de règles WebKit Content Blocker (JSON), découpées pour rester sous la limite par liste.
-// Sortie : ios/StreamGrab/Resources/Blocklists/blocklist-<n>.json
+// Sortie : ios/StreamGrab/SGResources/Blocklists/blocklist-<n>.json
 // Usage : node tools/build-blocklist.mjs [--max 50000] [--input fichier.txt ...]
 import { writeFile, mkdir, readFile, readdir, unlink } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const outDir = join(root, 'ios/StreamGrab/Resources/Blocklists');
+const outDir = join(root, 'ios/StreamGrab/SGResources/Blocklists');
 
 const LISTS = [
   'https://easylist.to/easylist/easylist.txt',

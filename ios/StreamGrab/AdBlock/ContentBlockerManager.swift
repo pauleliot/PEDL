@@ -2,7 +2,7 @@ import Foundation
 import WebKit
 
 /// Bloqueur de publicités natif WebKit : compile les listes JSON embarquées
-/// (Resources/Blocklists/*.json) en WKContentRuleList, mises en cache par WebKit.
+/// (SGResources/Blocklists/*.json) en WKContentRuleList, mises en cache par WebKit.
 @MainActor
 final class ContentBlockerManager {
     static let shared = ContentBlockerManager()
@@ -34,7 +34,7 @@ final class ContentBlockerManager {
     }
 
     private func blocklistFiles() -> [URL] {
-        guard let dir = Bundle.main.url(forResource: "Blocklists", withExtension: nil, subdirectory: "Resources") else { return [] }
+        guard let dir = Bundle.main.url(forResource: "Blocklists", withExtension: nil, subdirectory: "SGResources") else { return [] }
         let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.fileSizeKey])) ?? []
         return files.filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
     }

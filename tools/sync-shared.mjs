@@ -25,7 +25,7 @@ const detector = header + classify + '\n' + sniffer;
 console.log('Détecteur partagé :');
 await write(p('firefox-extension/content/detector.js'), detector);
 await write(p('firefox-extension/lib/classify.js'), header + classify);
-await write(p('ios/StreamGrab/Resources/detector.js'), detector);
+await write(p('ios/StreamGrab/SGResources/detector.js'), detector);
 
 if (!process.argv.includes('--no-vendor')) {
   console.log('Vendor ffmpeg.wasm :');

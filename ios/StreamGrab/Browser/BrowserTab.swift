@@ -15,7 +15,7 @@ final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
 
 enum DetectorScript {
     static let source: String? = {
-        guard let url = Bundle.main.url(forResource: "detector", withExtension: "js", subdirectory: "Resources") else {
+        guard let url = Bundle.main.url(forResource: "detector", withExtension: "js", subdirectory: "SGResources") else {
             assertionFailure("detector.js absent : lancer `node tools/sync-shared.mjs`")
             return nil
         }

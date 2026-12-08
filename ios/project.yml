@@ -20,9 +20,11 @@ targets:
       - path: StreamGrab
         excludes:
           - "Info.plist"
-          - "Resources/**"
-      # Référence de dossier : copiée telle quelle dans le bundle (detector.js, Blocklists/*.json)
-      - path: StreamGrab/Resources
+          - "SGResources/**"
+      # Référence de dossier copiée telle quelle dans le bundle (detector.js, Blocklists/*.json).
+      # Ne PAS la nommer "Resources" : iOS prendrait alors l'app pour un bundle d'ancien format
+      # et chercherait Info.plist dans ce dossier (app sans nom ni icône, installation impossible).
+      - path: StreamGrab/SGResources
         type: folder
         buildPhase: resources
     info:
