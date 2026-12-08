@@ -63,6 +63,8 @@ jobs:
 
   unit-tests:
     name: Tests des parseurs (simulateur)
+    # Lancés à la demande uniquement (Actions > iOS > Run workflow) : les runners macOS sont rares.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15
     timeout-minutes: 30
     steps:
