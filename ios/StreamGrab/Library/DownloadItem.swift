@@ -83,10 +83,19 @@ final class DownloadItem {
 
     var isActive: Bool { [.queued, .downloading, .paused, .processing].contains(state) }
 
+    /// Dossier HLS hors ligne (lu via LocalHLSServer).
+    var isOfflineHLS: Bool { localURL?.pathExtension.lowercased() == "sgoffline" }
+
     /// Le lecteur intégré sait-il lire ce fichier ?
     var isPlayable: Bool {
         guard state == .completed, let url = localURL else { return false }
         return !["webm", "mkv", "ts"].contains(url.pathExtension.lowercased())
+    }
+
+    /// Fichier exportable (partage / Fichiers) : pas les paquets HLS.
+    var isExportable: Bool {
+        guard state == .completed, let url = localURL else { return false }
+        return !["movpkg", "sgoffline"].contains(url.pathExtension.lowercased())
     }
 }
 

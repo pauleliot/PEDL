@@ -72,22 +72,38 @@ jobs:
           path: StreamGrab-unsigned.ipa
           retention-days: 30
 
-      # Chaque build de main est publié en release : l'IPA a une URL stable et la "source"
-      # (format AltStore) permet aux apps de sideload de proposer les mises à jour.
-      - name: Publier la release
+      # Chaque build de main est publié :
+      #  - en release GitHub (historique des versions) ;
+      #  - sur la branche "dist" (un seul commit, réécrit à chaque fois) : IPA + source au format
+      #    AltStore servies en raw.githubusercontent.com, comme les sources publiques habituelles.
+      - name: Publier (release + branche dist)
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp StreamGrab-unsigned.ipa StreamGrab.ipa
           SIZE=$(stat -f%z StreamGrab.ipa)
-          node tools/make-source.mjs "$VERSION" "$BUILD" "$SIZE" "$GITHUB_REPOSITORY" > source.json
-          cat source.json
+          node tools/make-source.mjs "$VERSION" "$BUILD" "$SIZE" "$GITHUB_REPOSITORY" > streamgrab-ios-source.json
+          cat streamgrab-ios-source.json
+          RAW="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/dist"
           NOTES="IPA non signée (build $BUILD, commit ${GITHUB_SHA::7}). À installer avec Krava, Sideloadly, AltStore, ESign…
-          Source de mises à jour (format AltStore) : https://github.com/$GITHUB_REPOSITORY/releases/latest/download/source.json"
-          gh release create "v$VERSION" StreamGrab.ipa source.json \
+          Source (format AltStore) : $RAW/streamgrab-ios-source.json
+          Dernière IPA : $RAW/StreamGrab.ipa"
+          gh release create "v$VERSION" StreamGrab.ipa streamgrab-ios-source.json \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "StreamGrab $VERSION" --notes "$NOTES"
+
+          DIST="$RUNNER_TEMP/dist-branch"
+          mkdir -p "$DIST"
+          cp StreamGrab.ipa streamgrab-ios-source.json "$DIST/"
+          printf '# StreamGrab — distribution\n\nSource : %s/streamgrab-ios-source.json\n\nIPA : %s/StreamGrab.ipa\n' "$RAW" "$RAW" > "$DIST/README.md"
+          cd "$DIST"
+          git init -q -b dist
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "StreamGrab $VERSION (build $BUILD)"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY.git" dist
 
   unit-tests:
     name: Tests des parseurs (simulateur)

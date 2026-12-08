@@ -82,7 +82,7 @@ enum StreamAnalyzer {
                                                isDefault: a.isDefault, hlsURL: a.url))
             }
             info.subtitles = master.subtitles.enumerated().map { i, s in
-                SubtitleOption(id: "s\(i)", label: s.name, language: s.language)
+                SubtitleOption(id: "s\(i)", label: s.name, language: s.language, url: s.url)
             }
             // La plus petite variante donne durée / DRM / live.
             if let smallest = master.variants.min(by: { $0.bandwidth < $1.bandwidth }),

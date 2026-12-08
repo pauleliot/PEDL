@@ -9,9 +9,9 @@ final class UpdateChecker {
     static let repository = "pauleliot/PEDL"
     static var repositoryURL: URL { URL(string: "https://github.com/\(repository)")! }
     static var releasesURL: URL { URL(string: "https://github.com/\(repository)/releases")! }
-    /// Source au format AltStore (SideStore, Feather, ESign…) — toujours la dernière release.
-    static var sourceURL: URL { URL(string: "https://github.com/\(repository)/releases/latest/download/source.json")! }
-    static var latestIPAURL: URL { URL(string: "https://github.com/\(repository)/releases/latest/download/StreamGrab.ipa")! }
+    /// Source au format AltStore (Krava, SideStore, Feather, ESign…) — branche "dist", toujours à jour.
+    static var sourceURL: URL { URL(string: "https://raw.githubusercontent.com/\(repository)/dist/streamgrab-ios-source.json")! }
+    static var latestIPAURL: URL { URL(string: "https://raw.githubusercontent.com/\(repository)/dist/StreamGrab.ipa")! }
 
     enum State: Equatable {
         case idle

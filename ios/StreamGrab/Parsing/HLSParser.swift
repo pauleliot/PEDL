@@ -39,6 +39,9 @@ struct HLSSegment: Hashable {
     var keyMethod: String?
     var keyURL: URL?
     var keyIV: String?
+    var mapURL: URL? = nil          // EXT-X-MAP (segment d'initialisation fMP4)
+    var mapRange: ByteRange? = nil
+    var discontinuity = false       // EXT-X-DISCONTINUITY avant ce segment
 }
 
 struct HLSMedia {
@@ -175,9 +178,23 @@ enum HLSParser {
         var keyIV: String?
         var range: ByteRange?
         var lastEnd: Int64 = 0
+        var mapURL: URL?
+        var mapRange: ByteRange?
+        var discontinuity = false
         for line in lines(text) {
             if line.hasPrefix("#") {
-                if line.hasPrefix("#EXTINF:") {
+                if line.hasPrefix("#EXT-X-MAP:") {
+                    let a = attributes(line.dropFirst(11))
+                    mapURL = a["URI"].flatMap { resolve($0, baseURL) }
+                    if let br = a["BYTERANGE"] {
+                        let parts = br.split(separator: "@")
+                        mapRange = ByteRange(offset: parts.count > 1 ? (Int64(parts[1]) ?? 0) : 0, length: Int64(parts.first ?? "") ?? 0)
+                    } else {
+                        mapRange = nil
+                    }
+                } else if line.hasPrefix("#EXT-X-DISCONTINUITY") && !line.hasPrefix("#EXT-X-DISCONTINUITY-SEQUENCE") {
+                    discontinuity = true
+                } else if line.hasPrefix("#EXTINF:") {
                     let v = line.dropFirst(8).split(separator: ",").first.map(String.init) ?? "0"
                     segDuration = Double(v) ?? 0
                 } else if line.hasPrefix("#EXT-X-MEDIA-SEQUENCE:") {
@@ -203,11 +220,13 @@ enum HLSParser {
             }
             guard let url = resolve(String(line), baseURL) else { continue }
             segments.append(HLSSegment(url: url, duration: segDuration, sequence: sequence + segments.count,
-                                       byteRange: range, keyMethod: keyMethod, keyURL: keyURL, keyIV: keyIV))
+                                       byteRange: range, keyMethod: keyMethod, keyURL: keyURL, keyIV: keyIV,
+                                       mapURL: mapURL, mapRange: mapRange, discontinuity: discontinuity))
             if let r = range { lastEnd = r.offset + r.length }
             duration += segDuration
             segDuration = 0
             range = nil
+            discontinuity = false
         }
         return HLSMedia(segments: segments, duration: duration, isDRM: drm, isLive: !endList && !vod)
     }

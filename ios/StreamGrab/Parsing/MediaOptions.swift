@@ -59,6 +59,7 @@ struct SubtitleOption: Identifiable, Hashable, Codable {
     var id: String
     var label: String
     var language: String?
+    var url: URL? = nil          // HLS : playlist WebVTT
 }
 
 /// Résultat de l'analyse d'un flux.

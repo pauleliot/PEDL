@@ -5,12 +5,20 @@ import AVKit
 struct PlayerScreen: View {
     let item: DownloadItem
     @Environment(\.dismiss) private var dismiss
+    @State private var url: URL?
+    @State private var error: String?
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.black.ignoresSafeArea()
-            PlayerView(item: item, onFinish: { dismiss() })
-                .ignoresSafeArea()
+            if let url {
+                PlayerView(item: item, url: url, onFinish: { dismiss() })
+                    .ignoresSafeArea()
+            } else if let error {
+                Text(error).foregroundStyle(.orange).padding().frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
                     .font(.headline)
@@ -21,12 +29,23 @@ struct PlayerScreen: View {
             .padding(.top, 8)
         }
         .statusBarHidden()
+        .task {
+            guard let local = item.localURL else { error = "Fichier introuvable"; return }
+            if item.isOfflineHLS {
+                // HLS hors ligne : servi par le mini serveur local (AVPlayer ne lit pas un HLS en file://).
+                do { url = try await LocalHLSServer.shared.playbackURL(for: local) }
+                catch { self.error = "Lecture impossible : \(error.localizedDescription)" }
+            } else {
+                url = local
+            }
+        }
     }
 }
 
 /// AVPlayerViewController : choix audio / sous-titres natif, PiP, AirPlay, reprise à la dernière position.
 struct PlayerView: UIViewControllerRepresentable {
     let item: DownloadItem
+    let url: URL
     var onFinish: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(item: item, onFinish: onFinish) }
@@ -35,7 +54,6 @@ struct PlayerView: UIViewControllerRepresentable {
         let controller = AVPlayerViewController()
         controller.allowsPictureInPicturePlayback = true
         controller.canStartPictureInPictureAutomaticallyFromInline = true
-        guard let url = item.localURL else { return controller }
         let player = AVPlayer(playerItem: AVPlayerItem(asset: AVURLAsset(url: url)))
         controller.player = player
         context.coordinator.attach(player: player)

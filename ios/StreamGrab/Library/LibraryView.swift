@@ -81,7 +81,7 @@ struct LibraryView: View {
         if item.isPlayable {
             Button { playing = item } label: { Label("Lire", systemImage: "play.fill") }
         }
-        if let url = item.localURL, url.pathExtension.lowercased() != "movpkg" {
+        if item.isExportable, let url = item.localURL {
             ShareLink(item: url) { Label("Exporter / Partager", systemImage: "square.and.arrow.up") }
         }
         if let page = item.pageURL.flatMap(URL.init(string:)) {

@@ -10,10 +10,11 @@ import UIKit
 final class DownloadManager {
     static let shared = DownloadManager()
 
-    private let hls = HLSDownloader()
     private let progressive = ProgressiveDownloader()
     private let dash = DASHDownloader()
-    private var dashTasks: [UUID: Task<Void, Never>] = [:]
+    private let hls = HLSSegmentDownloader()
+    /// Téléchargements segmentés (HLS, DASH) en cours dans l'app.
+    private var segmentedTasks: [UUID: Task<Void, Never>] = [:]
     private var backgroundTasks: [UUID: UIBackgroundTaskIdentifier] = [:]
     private var lastSave = Date.distantPast
 
@@ -23,7 +24,6 @@ final class DownloadManager {
     private var context: ModelContext { Persistence.container.mainContext }
 
     private init() {
-        hls.sink = self
         progressive.sink = self
     }
 
@@ -45,31 +45,22 @@ final class DownloadManager {
         save(force: true)
         let id = item.id
         switch item.kind {
-        case .hls: Task { await hls.pause(id: id) }
         case .progressive: Task { await progressive.pause(id: id) }
-        case .dash: dashTasks[id]?.cancel(); dashTasks[id] = nil
+        case .hls, .dash: segmentedTasks[id]?.cancel(); segmentedTasks[id] = nil; endBackgroundTask(id)
         }
     }
 
     func resume(_ item: DownloadItem) {
         guard item.state == .paused || item.state == .failed else { return }
-        let id = item.id
-        Task {
-            if item.kind == .hls, item.state == .paused, await hls.resume(id: id) {
-                item.state = .downloading
-                save(force: true)
-                return
-            }
-            await start(item)
-        }
+        Task { await start(item) }
     }
 
     func delete(_ item: DownloadItem) {
         let id = item.id
         switch item.kind {
-        case .hls: Task { await hls.cancel(id: id) }
         case .progressive: Task { await progressive.cancel(id: id) }
-        case .dash: dashTasks[id]?.cancel(); dashTasks[id] = nil; DASHDownloader.cleanup(id: id)
+        case .hls: segmentedTasks[id]?.cancel(); segmentedTasks[id] = nil; HLSSegmentDownloader.cleanup(id: id)
+        case .dash: segmentedTasks[id]?.cancel(); segmentedTasks[id] = nil; DASHDownloader.cleanup(id: id)
         }
         if let url = item.localURL { try? FileManager.default.removeItem(at: url) }
         if let thumb = item.thumbnailURL { try? FileManager.default.removeItem(at: thumb) }
@@ -86,13 +77,12 @@ final class DownloadManager {
     /// À appeler au lancement : rattache les tâches d'arrière-plan encore vivantes.
     func restore() {
         Task {
-            let hlsLive = await hls.liveTaskIDs()
             let progLive = await progressive.liveTaskIDs()
             for item in fetchAll() where item.state == .downloading || item.state == .queued || item.state == .processing {
                 switch item.kind {
-                case .hls where hlsLive.contains(item.id), .progressive where progLive.contains(item.id):
+                case .progressive where progLive.contains(item.id):
                     continue
-                case .dash:
+                case .hls, .dash:
                     // Les segments déjà reçus sont conservés : la reprise repart du point d'arrêt.
                     item.state = .paused
                     item.errorMessage = "Interrompu — touchez Reprendre"
@@ -128,38 +118,43 @@ final class DownloadManager {
             progressive.start(id: id, url: url, headers: headers, resumeData: resume)
 
         case .hls:
-            do {
-                // Si un paquet partiel existe (échec précédent), on repart proprement.
-                if let old = item.localURL { try? FileManager.default.removeItem(at: old); item.localRelativePath = nil }
-                let cookies = await WebCookies.cookies(for: request.streamURL)
-                var plainHeaders = request.headers
-                plainHeaders["Cookie"] = nil
-                let artwork = item.thumbnailURL.flatMap { try? Data(contentsOf: $0) }
-                try await hls.start(id: id, request: request, headers: plainHeaders, cookies: cookies, artwork: artwork)
-            } catch {
-                downloadFailed(id: id, error: error)
+            let downloader = hls
+            runSegmented(id: id) { progress, _ in
+                try await downloader.run(id: id, request: request, headers: headers, progress: progress)
             }
 
         case .dash:
-            beginBackgroundTask(id)
             let downloader = dash
-            dashTasks[id] = Task { [weak self] in
-                do {
-                    let url = try await downloader.run(id: id, request: request, headers: headers, progress: { fraction, bytes in
-                        Task { @MainActor in self?.downloadProgress(id: id, fraction: fraction, written: bytes, expected: 0) }
-                    }, phase: { state in
-                        Task { @MainActor in self?.setState(id: id, state) }
-                    })
-                    await MainActor.run { self?.downloadCompleted(id: id, url: url) }
-                } catch is CancellationError {
-                    await MainActor.run { self?.endBackgroundTask(id) }
-                } catch {
-                    await MainActor.run { self?.downloadFailed(id: id, error: error) }
-                }
-                await MainActor.run { self?.dashTasks[id] = nil }
+            runSegmented(id: id) { progress, phase in
+                try await downloader.run(id: id, request: request, headers: headers, progress: progress, phase: phase)
             }
         }
         refreshCount()
+    }
+
+    /// Lance un téléchargement segmenté dans une Task annulable (pause = annulation, reprise = relance).
+    private func runSegmented(id: UUID,
+                              work: @escaping (@escaping @Sendable (Double, Int64) -> Void,
+                                               @escaping @Sendable (DownloadState) -> Void) async throws -> URL) {
+        segmentedTasks[id]?.cancel()
+        beginBackgroundTask(id)
+        segmentedTasks[id] = Task { [weak self] in
+            let progress: @Sendable (Double, Int64) -> Void = { fraction, bytes in
+                Task { @MainActor in self?.downloadProgress(id: id, fraction: fraction, written: bytes, expected: 0) }
+            }
+            let phase: @Sendable (DownloadState) -> Void = { state in
+                Task { @MainActor in self?.setState(id: id, state) }
+            }
+            do {
+                let url = try await work(progress, phase)
+                await MainActor.run { self?.downloadCompleted(id: id, url: url) }
+            } catch is CancellationError {
+                await MainActor.run { self?.endBackgroundTask(id) }
+            } catch {
+                await MainActor.run { self?.downloadFailed(id: id, error: error) }
+            }
+            await MainActor.run { self?.segmentedTasks[id] = nil }
+        }
     }
 
     // MARK: utilitaires
@@ -194,8 +189,8 @@ final class DownloadManager {
 
     private func beginBackgroundTask(_ id: UUID) {
         endBackgroundTask(id)
-        backgroundTasks[id] = UIApplication.shared.beginBackgroundTask(withName: "dash-\(id.uuidString)") { [weak self] in
-            // Temps écoulé : on met en pause proprement (le point de reprise est sur disque).
+        backgroundTasks[id] = UIApplication.shared.beginBackgroundTask(withName: "dl-\(id.uuidString)") { [weak self] in
+            // Temps écoulé : on met en pause proprement (les segments reçus sont sur disque).
             Task { @MainActor in
                 guard let self, let item = self.item(id) else { return }
                 self.pause(item)
@@ -223,7 +218,8 @@ final class DownloadManager {
     }
 
     private func generateThumbnail(for item: DownloadItem) async {
-        guard item.thumbnailFile == nil, let url = item.localURL, item.isPlayable else { return }
+        // Les dossiers HLS ne sont pas lisibles par AVAssetImageGenerator : on garde l'affiche de la page.
+        guard item.thumbnailFile == nil, let url = item.localURL, item.isPlayable, !item.isOfflineHLS else { return }
         let asset = AVURLAsset(url: url)
         let gen = AVAssetImageGenerator(asset: asset)
         gen.appliesPreferredTrackTransform = true
@@ -273,7 +269,9 @@ extension DownloadManager: DownloadEventSink {
         endBackgroundTask(id)
         guard let item = item(id), item.state != .paused else { return }
         item.state = .failed
-        item.errorMessage = error.localizedDescription
+        // Domaine + code : indispensable pour diagnostiquer à distance.
+        let ns = error as NSError
+        item.errorMessage = "\(error.localizedDescription) [\(ns.domain) \(ns.code)]"
         save(force: true)
     }
 
