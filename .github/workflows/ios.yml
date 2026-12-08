@@ -1,4 +1,4 @@
-﻿name: iOS (.ipa)
+name: iOS (.ipa)
 
 on:
   push:
@@ -10,7 +10,7 @@ on:
 
 jobs:
   build-ipa:
-    name: Build IPA non signÃ©
+    name: Build IPA non signé
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -20,16 +20,16 @@ jobs:
         with:
           node-version: 22
 
-      - name: Synchroniser le dÃ©tecteur partagÃ©
+      - name: Synchroniser le détecteur partagé
         run: node tools/sync-shared.mjs --no-vendor
 
-      - name: GÃ©nÃ©rer les listes adblock (EasyList, EasyPrivacy, Liste FR)
-        run: node tools/build-blocklist.mjs || echo "::warning::Listes adblock indisponibles, seule la liste de dÃ©marrage sera embarquÃ©e"
+      - name: Générer les listes adblock (EasyList, EasyPrivacy, Liste FR)
+        run: node tools/build-blocklist.mjs || echo "::warning::Listes adblock indisponibles, seule la liste de démarrage sera embarquée"
 
       - name: Installer XcodeGen
         run: brew install xcodegen
 
-      - name: GÃ©nÃ©rer le projet Xcode
+      - name: Générer le projet Xcode
         working-directory: ios
         run: xcodegen generate
 
